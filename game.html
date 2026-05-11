@@ -1,0 +1,1180 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>合成大西瓜</title>
+<style>
+  :root {
+    --bg: #1a1a2e;
+    --panel-bg: rgba(22, 33, 62, 0.95);
+    --gold: #f0c040;
+    --danger: #ff4757;
+    --text: #e8e8e8;
+    --text-secondary: #a0a0b8;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: linear-gradient(135deg, #0f0c29, #1a1a3e 30%, #16213e 60%, #0f3460);
+    background-attachment: fixed;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+    height: 100dvh;
+    width: 100vw;
+    overflow: hidden;
+    font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    top: -50%;
+    left: -30%;
+    width: 160%;
+    height: 160%;
+    background:
+      radial-gradient(ellipse at 25% 20%, rgba(240,192,64,0.06) 0%, transparent 50%),
+      radial-gradient(ellipse at 75% 70%, rgba(139,92,246,0.05) 0%, transparent 50%),
+      radial-gradient(ellipse at 40% 80%, rgba(46,139,87,0.05) 0%, transparent 40%);
+    animation: bg-shift 20s ease-in-out infinite;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  @keyframes bg-shift {
+    0%, 100% { transform: translate(0, 0) rotate(0deg); }
+    33% { transform: translate(2%, -1%) rotate(1deg); }
+    66% { transform: translate(-1%, 2%) rotate(-1deg); }
+  }
+
+  #game-wrapper {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    width: 100%;
+    height: 100%;
+    max-width: 500px;
+    gap: 8px;
+    padding: 8px;
+  }
+
+  #game-area {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  #score-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 12px;
+    background: var(--panel-bg);
+    border-radius: 12px;
+    margin-bottom: 8px;
+  }
+
+  #score-label {
+    color: var(--text-secondary);
+    font-size: 14px;
+    font-weight: 500;
+  }
+
+  #score-value {
+    color: var(--gold);
+    font-size: 24px;
+    font-weight: 700;
+    text-shadow: 0 0 10px rgba(240, 192, 64, 0.4);
+  }
+
+  #best-score {
+    color: var(--text-secondary);
+    font-size: 12px;
+    text-align: right;
+  }
+
+  #best-score span {
+    color: var(--gold);
+    font-weight: 600;
+  }
+
+  canvas {
+    flex: 1;
+    border-radius: 12px;
+    background: #16213e;
+    display: block;
+    touch-action: none;
+  }
+
+  #side-panel {
+    width: 90px;
+    flex-shrink: 0;
+    background: var(--panel-bg);
+    border-radius: 12px;
+    padding: 10px 6px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    overflow-y: auto;
+    gap: 4px;
+  }
+
+  #side-panel h3 {
+    color: var(--text);
+    font-size: 12px;
+    margin-bottom: 4px;
+    white-space: nowrap;
+  }
+
+  .level-item {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    width: 100%;
+    padding: 3px 4px;
+    border-radius: 8px;
+    font-size: 11px;
+    color: var(--text-secondary);
+    transition: all 0.3s;
+  }
+
+  .level-item.achieved {
+    background: rgba(240, 192, 64, 0.15);
+    color: var(--gold);
+  }
+
+  .level-item .emoji {
+    font-size: 16px;
+    width: 22px;
+    text-align: center;
+  }
+
+  .level-item .name {
+    flex: 1;
+    font-size: 10px;
+    white-space: nowrap;
+  }
+
+  .level-item .pts {
+    font-size: 9px;
+    color: var(--text-secondary);
+    opacity: 0.7;
+  }
+
+  .level-item.achieved .pts {
+    color: var(--gold);
+  }
+
+  #next-ball-preview {
+    margin-top: auto;
+    padding-top: 8px;
+    text-align: center;
+  }
+
+  #next-ball-preview .label {
+    color: var(--text-secondary);
+    font-size: 10px;
+    margin-bottom: 4px;
+  }
+
+  #next-ball-preview .preview-emoji {
+    font-size: 32px;
+    animation: bounce-preview 0.8s ease-in-out infinite;
+  }
+
+  @keyframes bounce-preview {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-6px); }
+  }
+
+  #restart-btn {
+    width: 100%;
+    padding: 8px;
+    margin-top: 8px;
+    border: none;
+    border-radius: 8px;
+    background: var(--danger);
+    color: white;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: opacity 0.2s;
+  }
+
+  #restart-btn:active {
+    opacity: 0.7;
+  }
+
+  #back-btn {
+    width: 100%;
+    padding: 6px;
+    margin-top: 4px;
+    border: 1px solid rgba(255,255,255,0.2);
+    border-radius: 8px;
+    background: rgba(255,255,255,0.05);
+    color: var(--text-secondary);
+    font-size: 11px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  #back-btn:active { background: rgba(255,255,255,0.15); }
+
+  #mode-badge {
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 10px;
+    font-weight: 600;
+  }
+
+  #mode-badge.watermelon { background: rgba(46,204,113,0.2); color: #2ecc71; }
+  #mode-badge.easy { background: rgba(52,152,219,0.2); color: #5dade2; }
+  #mode-badge.hard { background: rgba(231,76,60,0.2); color: #f08080; }
+
+  /* Landscape phone adjustment */
+  @media (max-width: 400px) {
+    #side-panel { width: 78px; padding: 8px 3px; }
+    .level-item .emoji { font-size: 13px; width: 18px; }
+    .level-item .name { font-size: 9px; }
+    .level-item .pts { font-size: 8px; }
+  }
+</style>
+</head>
+<body>
+
+<div id="game-wrapper">
+  <div id="game-area">
+    <div id="score-bar">
+      <div>
+        <div id="score-label">得分 <span id="mode-badge"></span></div>
+        <div id="score-value">0</div>
+      </div>
+      <div id="best-score">最高: <span id="best-score-value">0</span></div>
+    </div>
+    <canvas id="gameCanvas"></canvas>
+  </div>
+
+  <div id="side-panel">
+    <h3>合成等级</h3>
+    <div id="level-list"></div>
+    <div id="next-ball-preview">
+      <div class="label">下一个</div>
+      <div class="preview-emoji" id="next-emoji">🍒</div>
+    </div>
+    <button id="restart-btn">重新开始</button>
+    <button id="back-btn">← 返回主页</button>
+  </div>
+</div>
+
+<script>
+// Only allow access via main page (with mode parameter)
+if (!window.location.search.includes('mode=')) {
+  window.location.replace('index.html');
+}
+
+// ============================================================
+//  CONFIGURATION
+// ============================================================
+const LEVELS = [
+  { name: '蓝莓',   emoji: '🫐', radius: 13, color: '#5B8DEF', glow: '#8DB5FF', score:   1 },
+  { name: '草莓',   emoji: '🍓', radius: 16, color: '#FF4757', glow: '#FF7B8A', score:   3 },
+  { name: '葡萄',   emoji: '🍇', radius: 20, color: '#9B59B6', glow: '#C39BD3', score:   6 },
+  { name: '柑橘',   emoji: '🍊', radius: 25, color: '#FF9500', glow: '#FFB84D', score:  10 },
+  { name: '猕猴桃', emoji: '🥝', radius: 31, color: '#8FB03C', glow: '#B5D96A', score:  15 },
+  { name: '苹果',   emoji: '🍎', radius: 38, color: '#E74C3C', glow: '#FF6B6B', score:  21 },
+  { name: '梨',     emoji: '🍐', radius: 47, color: '#A0D468', glow: '#C8E99C', score:  28 },
+  { name: '桃子',   emoji: '🍑', radius: 58, color: '#FFB8C6', glow: '#FFD1DC', score:  36 },
+  { name: '菠萝',   emoji: '🍍', radius: 72, color: '#F4D03F', glow: '#F9E680', score:  45 },
+  { name: '蜜瓜',   emoji: '🍈', radius: 90, color: '#7BC67E', glow: '#A0D6A3', score:  55 },
+  { name: '大西瓜', emoji: '🍉', radius:112, color: '#2E8B57', glow: '#5DBA7A', score:  66 },
+];
+
+const GRAVITY = 980;        // px/s²
+const RESTITUTION = 0.25;   // bounciness
+const FRICTION = 0.3;       // wall friction
+const MERGE_OVERLAP = 0.95; // merge when balls barely overlap (nearly touching)
+const DROP_Y_OFFSET = 8;    // spawn above danger line
+const MIN_VELOCITY = 5;     // below this, snap to zero
+
+// ============================================================
+//  GAME MODE CONFIGURATION
+// ============================================================
+const MODE_CONFIG = {
+  watermelon: {
+    label: '大西瓜模式',
+    cssClass: 'watermelon',
+    lsKey: 'watermelon_best_wm',
+    dropWeights: [22, 22, 22, 20, 14], // easier: bigger balls appear more
+    maxDropLevel: 4,
+    dangerRatio: 0.25,   // lower line → more room
+    dangerGrace: 3000,    // longer grace → more forgiving
+    winCondition: 'watermelon', // victory when watermelon created
+  },
+  easy: {
+    label: '简单模式',
+    cssClass: 'easy',
+    lsKey: 'watermelon_best_easy',
+    dropWeights: [24, 24, 22, 18, 12], // slightly easier than original
+    maxDropLevel: 4,
+    dangerRatio: 0.22,
+    dangerGrace: 2500,
+    winCondition: 'none', // infinite — only game over at danger line
+  },
+  hard: {
+    label: '困难模式',
+    cssClass: 'hard',
+    lsKey: 'watermelon_best_hard',
+    dropWeights: [35, 30, 18, 12, 5], // harder: more small balls
+    maxDropLevel: 4,
+    dangerRatio: 0.18,   // higher line → less room
+    dangerGrace: 2000,    // shorter grace → strict
+    winCondition: 'none',
+  },
+};
+
+const urlParams = new URLSearchParams(window.location.search);
+const rawMode = urlParams.get('mode') || 'easy';
+const gameMode = MODE_CONFIG[rawMode] ? rawMode : 'easy';
+const CFG = MODE_CONFIG[gameMode];
+const LS_KEY = CFG.lsKey;
+const DROP_WEIGHTS = CFG.dropWeights;
+const MAX_DROP_LEVEL = CFG.maxDropLevel;
+const DANGER_RATIO = CFG.dangerRatio;
+const DANGER_GRACE_MS = CFG.dangerGrace;
+const WATERMELON_LEVEL = LEVELS.length - 1;
+
+// ============================================================
+//  GAME STATE
+// ============================================================
+let balls = [];
+let particles = [];
+let score = 0;
+let bestScore = 0;
+let gameOver = false;
+let gameOverTriggered = false;
+let victory = false;
+let nextLevel = 0;
+let previewX = null;
+let showPreview = false;
+let highestLevel = 0;
+let container = { x: 0, y: 0, w: 0, h: 0, dangerY: 0 };
+let lastTime = 0;
+
+// ============================================================
+//  DOM REFERENCES
+// ============================================================
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+const scoreEl = document.getElementById('score-value');
+const bestScoreEl = document.getElementById('best-score-value');
+const nextEmojiEl = document.getElementById('next-emoji');
+const levelListEl = document.getElementById('level-list');
+const restartBtn = document.getElementById('restart-btn');
+
+// ============================================================
+//  HELPERS
+// ============================================================
+function rand(min, max) {
+  return min + Math.random() * (max - min);
+}
+
+function randInt(min, max) {
+  return Math.floor(rand(min, max + 1));
+}
+
+function dist(a, b) {
+  const dx = a.x - b.x;
+  const dy = a.y - b.y;
+  return Math.sqrt(dx * dx + dy * dy);
+}
+
+function clamp(v, lo, hi) {
+  return Math.max(lo, Math.min(hi, v));
+}
+
+function weightedRandom(weights) {
+  const total = weights.reduce((s, w) => s + w, 0);
+  let r = Math.random() * total;
+  for (let i = 0; i < weights.length; i++) {
+    r -= weights[i];
+    if (r <= 0) return i;
+  }
+  return weights.length - 1;
+}
+
+// ============================================================
+//  BALL FACTORY
+// ============================================================
+function createBall(x, y, level) {
+  const cfg = LEVELS[level];
+  return {
+    x, y,
+    vx: 0, vy: 0,
+    radius: cfg.radius,
+    level,
+    age: 0,
+    aboveSince: 0,
+  };
+}
+
+// ============================================================
+//  PARTICLE FACTORY
+// ============================================================
+function spawnParticles(x, y, level) {
+  const cfg = LEVELS[level];
+  const count = 8 + level * 3;
+  for (let i = 0; i < count; i++) {
+    const angle = (Math.PI * 2 * i) / count + rand(-0.2, 0.2);
+    const speed = rand(80, 200 + level * 20);
+    particles.push({
+      x, y,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed,
+      life: 1,
+      decay: rand(1.5, 3.0),
+      color: cfg.glow,
+      size: rand(2, 5 + level * 0.5),
+    });
+  }
+}
+
+// ============================================================
+//  DROP BALL
+// ============================================================
+function dropBall(x) {
+  if (gameOver) return;
+
+  const level = nextLevel;
+  const r = LEVELS[level].radius;
+  const clampedX = clamp(x, container.x + r, container.x + container.w - r);
+  const spawnY = container.y - r + DROP_Y_OFFSET;
+
+  // Don't spawn if overlapping existing balls too much
+  for (const b of balls) {
+    if (dist({ x: clampedX, y: spawnY }, b) < (r + b.radius) * 0.7) {
+      return; // too crowded, don't drop
+    }
+  }
+
+  const ball = createBall(clampedX, spawnY, level);
+  ball.vy = 50; // small initial downward velocity
+  balls.push(ball);
+
+  // Pick next ball
+  nextLevel = weightedRandom(DROP_WEIGHTS);
+  updateNextPreview();
+}
+
+// ============================================================
+//  MERGE BALLS
+// ============================================================
+function mergeBalls(a, b) {
+  const newLevel = a.level + 1;
+  const mx = (a.x * a.radius + b.x * b.radius) / (a.radius + b.radius);
+  const my = (a.y * a.radius + b.y * b.radius) / (a.radius + b.radius);
+
+  // Remove a and b
+  balls = balls.filter(ball => ball !== a && ball !== b);
+
+  // Create merged ball
+  if (newLevel < LEVELS.length) {
+    const merged = createBall(mx, my, newLevel);
+    merged.vx = (a.vx + b.vx) * 0.3;
+    merged.vy = (a.vy + b.vy) * 0.3;
+    merged.age = 0;
+    balls.push(merged);
+
+    // Update highest level
+    if (newLevel > highestLevel) {
+      highestLevel = newLevel;
+      updateLevelList();
+    }
+  }
+
+  // Victory check — modes with a win condition
+  if (CFG.winCondition === 'watermelon' && newLevel === WATERMELON_LEVEL) {
+    triggerVictory();
+  }
+
+  // Score & particles
+  const points = LEVELS[Math.min(newLevel, LEVELS.length - 1)].score;
+  score += points;
+  scoreEl.textContent = score;
+  if (score > bestScore) {
+    bestScore = score;
+    bestScoreEl.textContent = bestScore;
+    try { localStorage.setItem(LS_KEY, bestScore); } catch(e) {}
+  }
+
+  spawnParticles(mx, my, Math.min(newLevel, LEVELS.length - 1));
+
+  // Floating score text
+  particles.push({
+    x: mx, y: my - 20,
+    vx: rand(-30, 30), vy: -60,
+    life: 1, decay: 1.2,
+    color: '#f0c040',
+    size: 0, // special: text particle
+    text: '+' + points,
+  });
+}
+
+// ============================================================
+//  PROCESS ALL MERGES (with chain reactions)
+// ============================================================
+function processMerges() {
+  let merged = true;
+  let iterations = 0;
+  while (merged && iterations < 20) {
+    merged = false;
+    iterations++;
+    for (let i = 0; i < balls.length; i++) {
+      for (let j = i + 1; j < balls.length; j++) {
+        const a = balls[i], b = balls[j];
+        if (a.level !== b.level) continue;
+        if (a.level >= LEVELS.length - 1) continue; // max level doesn't merge
+        const d = dist(a, b);
+        const threshold = (a.radius + b.radius) * MERGE_OVERLAP;
+        if (d < threshold) {
+          mergeBalls(a, b);
+          merged = true;
+          break;
+        }
+      }
+      if (merged) break;
+    }
+  }
+}
+
+// ============================================================
+//  PHYSICS UPDATE
+// ============================================================
+function updatePhysics(dt) {
+  // Apply gravity
+  for (const b of balls) {
+    b.vy += GRAVITY * dt;
+    b.age += dt * 1000;
+  }
+
+  // Move balls
+  for (const b of balls) {
+    b.x += b.vx * dt;
+    b.y += b.vy * dt;
+  }
+
+  // Wall collisions
+  for (const b of balls) {
+    // Left wall
+    if (b.x - b.radius < container.x) {
+      b.x = container.x + b.radius;
+      b.vx = Math.abs(b.vx) * RESTITUTION;
+    }
+    // Right wall
+    if (b.x + b.radius > container.x + container.w) {
+      b.x = container.x + container.w - b.radius;
+      b.vx = -Math.abs(b.vx) * RESTITUTION;
+    }
+    // Bottom
+    if (b.y + b.radius > container.y + container.h) {
+      b.y = container.y + container.h - b.radius;
+      b.vy = -Math.abs(b.vy) * RESTITUTION;
+      b.vx *= (1 - FRICTION);
+    }
+    // Top (container ceiling, prevent balls escaping)
+    if (b.y - b.radius < container.y) {
+      b.y = container.y + b.radius;
+      b.vy = Math.abs(b.vy) * RESTITUTION;
+    }
+  }
+
+  // Ball-ball collisions (3 iterations for stability)
+  for (let iter = 0; iter < 3; iter++) {
+    for (let i = 0; i < balls.length; i++) {
+      for (let j = i + 1; j < balls.length; j++) {
+        const a = balls[i], b = balls[j];
+        const d = dist(a, b);
+        const minDist = a.radius + b.radius;
+        if (d >= minDist || d < 0.001) continue;
+
+        // Same-level balls merge on contact — skip collision resolution
+        if (a.level === b.level && a.level < LEVELS.length - 1) continue;
+
+        // Normal
+        const nx = (b.x - a.x) / d;
+        const ny = (b.y - a.y) / d;
+
+        // Separate
+        const overlap = minDist - d;
+        const totalMass = a.radius * a.radius + b.radius * b.radius;
+        const aRatio = (b.radius * b.radius) / totalMass;
+        const bRatio = (a.radius * a.radius) / totalMass;
+        a.x -= nx * overlap * aRatio;
+        a.y -= ny * overlap * aRatio;
+        b.x += nx * overlap * bRatio;
+        b.y += ny * overlap * bRatio;
+
+        // Relative velocity along normal
+        const dvx = a.vx - b.vx;
+        const dvy = a.vy - b.vy;
+        const relVel = dvx * nx + dvy * ny;
+
+        // Only resolve if approaching
+        if (relVel <= 0) continue;
+
+        // Impulse
+        const impulse = (1 + RESTITUTION) * relVel / totalMass;
+        const aMass = a.radius * a.radius;
+        const bMass = b.radius * b.radius;
+        a.vx -= impulse * bMass * nx;
+        a.vy -= impulse * bMass * ny;
+        b.vx += impulse * aMass * nx;
+        b.vy += impulse * aMass * ny;
+      }
+    }
+  }
+
+  // Zero out tiny velocities
+  for (const b of balls) {
+    if (Math.abs(b.vx) < MIN_VELOCITY) b.vx = 0;
+    if (Math.abs(b.vy) < MIN_VELOCITY) b.vy = 0;
+  }
+
+  // Check danger line
+  const now = performance.now();
+  for (const b of balls) {
+    if (b.age < 1500) continue; // grace period for new drops
+    if (b.y - b.radius < container.dangerY) {
+      if (b.aboveSince === 0) {
+        b.aboveSince = now;
+      } else if (now - b.aboveSince > DANGER_GRACE_MS) {
+        triggerGameOver();
+        return;
+      }
+    } else {
+      b.aboveSince = 0;
+    }
+  }
+}
+
+// ============================================================
+//  UPDATE PARTICLES
+// ============================================================
+function updateParticles(dt) {
+  for (const p of particles) {
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+    if (p.text) {
+      p.vy += 40 * dt; // float up slower
+    }
+    p.life -= p.decay * dt;
+  }
+  particles = particles.filter(p => p.life > 0);
+}
+
+// ============================================================
+//  GAME OVER / VICTORY
+// ============================================================
+function triggerGameOver() {
+  if (gameOverTriggered || victory) return;
+  gameOver = true;
+  gameOverTriggered = true;
+  if (score > bestScore) {
+    bestScore = score;
+    bestScoreEl.textContent = bestScore;
+    try { localStorage.setItem(LS_KEY, bestScore); } catch(e) {}
+  }
+}
+
+function triggerVictory() {
+  if (gameOverTriggered) return;
+  victory = true;
+  gameOver = true;
+  gameOverTriggered = true;
+  if (score > bestScore) {
+    bestScore = score;
+    bestScoreEl.textContent = bestScore;
+    try { localStorage.setItem(LS_KEY, bestScore); } catch(e) {}
+  }
+  // Celebration particles
+  const cx = container.x + container.w / 2;
+  const cy = container.y + container.h / 2;
+  for (let i = 0; i < 60; i++) {
+    const angle = (Math.PI * 2 * i) / 60;
+    const speed = rand(150, 400);
+    const colors = ['#f0c040','#ff6b6b','#2ecc71','#5dade2','#f39c12','#e74c3c','#af7ac5','#f4d03f'];
+    particles.push({
+      x: cx, y: cy,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed,
+      life: 1,
+      decay: rand(0.6, 1.5),
+      color: colors[randInt(0, colors.length - 1)],
+      size: rand(3, 8),
+    });
+  }
+}
+
+function restart() {
+  balls = [];
+  particles = [];
+  score = 0;
+  gameOver = false;
+  gameOverTriggered = false;
+  victory = false;
+  highestLevel = 0;
+  previewX = null;
+  showPreview = false;
+  nextLevel = weightedRandom(DROP_WEIGHTS);
+  scoreEl.textContent = '0';
+  updateLevelList();
+  updateNextPreview();
+  lastTime = performance.now();
+}
+
+// ============================================================
+//  RENDER
+// ============================================================
+function drawBall(b) {
+  const cfg = LEVELS[b.level];
+  const { x, y, radius: r } = b;
+
+  ctx.save();
+
+  // Shadow
+  ctx.shadowColor = 'rgba(0,0,0,0.35)';
+  ctx.shadowBlur = r * 0.25;
+  ctx.shadowOffsetX = r * 0.08;
+  ctx.shadowOffsetY = r * 0.12;
+
+  // Main circle with gradient
+  const grad = ctx.createRadialGradient(x - r * 0.3, y - r * 0.35, r * 0.1, x, y, r);
+  grad.addColorStop(0, cfg.glow);
+  grad.addColorStop(0.7, cfg.color);
+  grad.addColorStop(1, '#1a1a1a');
+
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.fillStyle = grad;
+  ctx.fill();
+
+  // Reset shadow for highlight
+  ctx.shadowColor = 'transparent';
+  ctx.shadowBlur = 0;
+  ctx.shadowOffsetX = 0;
+  ctx.shadowOffsetY = 0;
+
+  // Specular highlight
+  const hlGrad = ctx.createRadialGradient(x - r * 0.25, y - r * 0.3, r * 0.05, x, y, r);
+  hlGrad.addColorStop(0, 'rgba(255,255,255,0.40)');
+  hlGrad.addColorStop(0.4, 'rgba(255,255,255,0.08)');
+  hlGrad.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.fillStyle = hlGrad;
+  ctx.fill();
+
+  // Emoji
+  const fontSize = r * 1.2;
+  ctx.font = `${fontSize}px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(cfg.emoji, x, y + r * 0.02);
+
+  ctx.restore();
+}
+
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.lineTo(x + w - r, y);
+  ctx.arcTo(x + w, y, x + w, y + r, r);
+  ctx.lineTo(x + w, y + h - r);
+  ctx.arcTo(x + w, y + h, x + w - r, y + h, r);
+  ctx.lineTo(x + r, y + h);
+  ctx.arcTo(x, y + h, x, y + h - r, r);
+  ctx.lineTo(x, y + r);
+  ctx.arcTo(x, y, x + r, y, r);
+  ctx.closePath();
+}
+
+function drawContainer() {
+  const { x, y, w, h, dangerY } = container;
+
+  // Container background
+  ctx.fillStyle = '#1a2740';
+  ctx.strokeStyle = '#3a5070';
+  ctx.lineWidth = 3;
+  roundRect(ctx, x, y, w, h, 4);
+  ctx.fill();
+  ctx.stroke();
+
+  // Subtle inner shadow at bottom
+  const bottomGrad = ctx.createLinearGradient(0, y + h * 0.7, 0, y + h);
+  bottomGrad.addColorStop(0, 'rgba(0,0,0,0)');
+  bottomGrad.addColorStop(1, 'rgba(0,0,0,0.3)');
+  ctx.fillStyle = bottomGrad;
+  roundRect(ctx, x, y, w, h, 4);
+  ctx.fill();
+
+  // Danger line
+  ctx.strokeStyle = 'rgba(255, 71, 87, 0.7)';
+  ctx.lineWidth = 2;
+  ctx.setLineDash([8, 6]);
+  ctx.beginPath();
+  ctx.moveTo(x + 4, dangerY);
+  ctx.lineTo(x + w - 4, dangerY);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Danger label
+  ctx.fillStyle = 'rgba(255, 71, 87, 0.8)';
+  ctx.font = '10px sans-serif';
+  ctx.textAlign = 'right';
+  ctx.fillText('⚠ 危险线', x + w - 8, dangerY - 5);
+}
+
+function drawParticles() {
+  for (const p of particles) {
+    if (p.text) {
+      // Floating score text
+      const alpha = p.life;
+      ctx.fillStyle = `rgba(240, 192, 64, ${alpha})`;
+      ctx.font = 'bold 16px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(p.text, p.x, p.y);
+    } else {
+      const alpha = p.life * 0.8;
+      ctx.fillStyle = p.color.replace(')', `, ${alpha})`).replace('rgb', 'rgba');
+      if (p.color.startsWith('#')) {
+        ctx.fillStyle = p.color;
+        ctx.globalAlpha = alpha;
+      }
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.size * p.life, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+  }
+}
+
+function drawDropPreview() {
+  if (gameOver || previewX === null) return;
+
+  const level = nextLevel;
+  const cfg = LEVELS[level];
+  const r = cfg.radius;
+  const x = clamp(previewX, container.x + r, container.x + container.w - r);
+  const y = container.y - r + DROP_Y_OFFSET;
+
+  ctx.save();
+  ctx.globalAlpha = 0.5;
+  ctx.strokeStyle = 'rgba(255,255,255,0.6)';
+  ctx.lineWidth = 1.5;
+  ctx.setLineDash([4, 4]);
+  ctx.beginPath();
+  ctx.moveTo(x, container.y);
+  ctx.lineTo(x, container.y + 30);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Ghost ball
+  const grad = ctx.createRadialGradient(x - r * 0.3, y - r * 0.35, r * 0.1, x, y, r);
+  grad.addColorStop(0, cfg.glow);
+  grad.addColorStop(1, cfg.color);
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.fillStyle = grad;
+  ctx.fill();
+
+  const fontSize = r * 1.2;
+  ctx.font = `${fontSize}px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(cfg.emoji, x, y);
+  ctx.restore();
+}
+
+function drawEndOverlay() {
+  // Dim overlay
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.65)';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  const bx = container.x + container.w * 0.1;
+  const by = container.y + container.h * 0.25;
+  const bw = container.w * 0.8;
+  const bh = container.h * 0.45;
+
+  if (victory) {
+    // Victory box — green glow
+    ctx.fillStyle = 'rgba(22, 33, 62, 0.95)';
+    ctx.strokeStyle = '#2ecc71';
+    ctx.lineWidth = 3;
+    ctx.shadowColor = 'rgba(46, 204, 113, 0.5)';
+    ctx.shadowBlur = 20;
+    roundRect(ctx, bx, by, bw, bh, 16);
+    ctx.fill();
+    ctx.stroke();
+    ctx.shadowColor = 'transparent';
+    ctx.shadowBlur = 0;
+
+    ctx.fillStyle = '#2ecc71';
+    ctx.font = 'bold 28px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('🎉 恭喜合成大西瓜！', bx + bw / 2, by + bh * 0.22);
+
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 16px sans-serif';
+    ctx.fillText('游戏通关', bx + bw / 2, by + bh * 0.40);
+  } else {
+    // Game over box — gold border
+    ctx.fillStyle = 'rgba(22, 33, 62, 0.95)';
+    ctx.strokeStyle = '#f0c040';
+    ctx.lineWidth = 2;
+    roundRect(ctx, bx, by, bw, bh, 16);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#ff6b6b';
+    ctx.font = 'bold 24px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('游戏结束', bx + bw / 2, by + bh * 0.22);
+  }
+
+  ctx.fillStyle = '#f0c040';
+  ctx.font = 'bold 34px sans-serif';
+  ctx.fillText(`${score} 分`, bx + bw / 2, by + bh * 0.58);
+
+  if (score >= bestScore && score > 0) {
+    ctx.fillStyle = '#ff6b6b';
+    ctx.font = 'bold 14px sans-serif';
+    ctx.fillText('🎉 新纪录！', bx + bw / 2, by + bh * 0.72);
+  }
+
+  ctx.fillStyle = '#a0a0b8';
+  ctx.font = '12px sans-serif';
+  ctx.fillText('点击"重新开始"再来一局', bx + bw / 2, by + bh * 0.87);
+}
+
+function render() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // Background
+  ctx.fillStyle = '#121e36';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  drawContainer();
+
+  // Sort balls by y for depth
+  const sorted = [...balls].sort((a, b) => a.y - b.y);
+  for (const b of sorted) {
+    drawBall(b);
+  }
+
+  drawDropPreview();
+  drawParticles();
+
+  if (gameOver) {
+    drawEndOverlay();
+  }
+}
+
+// ============================================================
+//  UPDATE SIDE PANEL
+// ============================================================
+function updateLevelList() {
+  levelListEl.innerHTML = '';
+  for (let i = 0; i < LEVELS.length; i++) {
+    const lv = LEVELS[i];
+    const achieved = i <= highestLevel;
+    const div = document.createElement('div');
+    div.className = 'level-item' + (achieved ? ' achieved' : '');
+    div.innerHTML = `
+      <span class="emoji">${lv.emoji}</span>
+      <span class="name">${lv.name}</span>
+      <span class="pts">${lv.score}</span>
+    `;
+    levelListEl.appendChild(div);
+  }
+}
+
+function updateNextPreview() {
+  nextEmojiEl.textContent = LEVELS[nextLevel].emoji;
+}
+
+// ============================================================
+//  RESIZE
+// ============================================================
+function resize() {
+  const gameArea = document.getElementById('game-area');
+  const scoreBar = document.getElementById('score-bar');
+  const rect = gameArea.getBoundingClientRect();
+  const scoreH = scoreBar.getBoundingClientRect().height + 8; // margin
+
+  const dpr = Math.min(window.devicePixelRatio || 1, 2); // cap for performance
+  const width = rect.width;
+  const height = rect.height - scoreH;
+
+  canvas.width = width * dpr;
+  canvas.height = height * dpr;
+  canvas.style.width = width + 'px';
+  canvas.style.height = height + 'px';
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+  // Container occupies most of the canvas
+  const padX = 8;
+  const padY = 10;
+  container.x = padX;
+  container.y = padY;
+  container.w = width - padX * 2;
+  container.h = height - padY * 2;
+  container.dangerY = container.y + container.h * DANGER_RATIO;
+}
+
+// ============================================================
+//  INPUT HANDLING
+// ============================================================
+function getCanvasX(e) {
+  const rect = canvas.getBoundingClientRect();
+  const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+  return clientX - rect.left;
+}
+
+function handleStart(e) {
+  e.preventDefault();
+  if (gameOver) return;
+  const x = getCanvasX(e);
+  previewX = x;
+  showPreview = true;
+}
+
+function handleMove(e) {
+  e.preventDefault();
+  if (gameOver) return;
+  const x = getCanvasX(e);
+  previewX = x;
+  showPreview = true;
+}
+
+function handleEnd(e) {
+  e.preventDefault();
+  if (gameOver) return;
+  if (previewX !== null) {
+    dropBall(previewX);
+  }
+  previewX = null;
+  showPreview = false;
+}
+
+canvas.addEventListener('touchstart', handleStart, { passive: false });
+canvas.addEventListener('touchmove', handleMove, { passive: false });
+canvas.addEventListener('touchend', handleEnd, { passive: false });
+canvas.addEventListener('mousedown', handleStart);
+canvas.addEventListener('mousemove', (e) => {
+  if (gameOver) return;
+  const x = getCanvasX(e);
+  previewX = x;
+  showPreview = true;
+  if (e.buttons === 1) {
+    handleMove(e);
+  }
+});
+canvas.addEventListener('mouseup', handleEnd);
+canvas.addEventListener('mouseleave', () => {
+  previewX = null;
+  showPreview = false;
+});
+
+// Prevent canvas scroll/zoom
+canvas.addEventListener('touchcancel', (e) => {
+  e.preventDefault();
+  previewX = null;
+  showPreview = false;
+});
+
+// Restart button
+restartBtn.addEventListener('click', restart);
+restartBtn.addEventListener('touchend', (e) => {
+  e.preventDefault();
+  restart();
+});
+
+// Keyboard restart
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'r' || e.key === 'R') restart();
+});
+
+// ============================================================
+//  GAME LOOP
+// ============================================================
+function gameLoop(timestamp) {
+  if (lastTime === 0) lastTime = timestamp;
+  let dt = (timestamp - lastTime) / 1000;
+  lastTime = timestamp;
+
+  // Clamp dt to avoid spiral of death
+  if (dt > 0.1) dt = 0.1;
+
+  if (!gameOver) {
+    updatePhysics(dt);
+    processMerges();
+  }
+  updateParticles(dt);
+  render();
+  requestAnimationFrame(gameLoop);
+}
+
+// ============================================================
+//  INIT
+// ============================================================
+function init() {
+  // Mode badge
+  const badge = document.getElementById('mode-badge');
+  badge.textContent = CFG.label;
+  badge.className = CFG.cssClass;
+
+  // Load best score for this mode
+  try {
+    const saved = localStorage.getItem(LS_KEY);
+    if (saved) {
+      bestScore = parseInt(saved, 10) || 0;
+      bestScoreEl.textContent = bestScore;
+    }
+  } catch(e) {}
+
+  nextLevel = weightedRandom(DROP_WEIGHTS);
+  updateLevelList();
+  updateNextPreview();
+  resize();
+
+  lastTime = performance.now();
+  requestAnimationFrame(gameLoop);
+}
+
+// Back to menu
+document.getElementById('back-btn').addEventListener('click', () => {
+  window.location.href = 'index.html';
+});
+document.getElementById('back-btn').addEventListener('touchend', (e) => {
+  e.preventDefault();
+  window.location.href = 'index.html';
+});
+
+window.addEventListener('resize', resize);
+window.addEventListener('orientationchange', () => {
+  setTimeout(resize, 200);
+});
+
+init();
+</script>
+</body>
+</html>

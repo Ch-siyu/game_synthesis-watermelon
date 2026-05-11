@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>合成大西瓜</title>
+<style>
+  :root {
+    --bg-deep: #0f0c29;
+    --gold: #f0c040;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    min-height: 100vh;
+    min-height: 100dvh;
+    background: linear-gradient(160deg, #0f0c29 0%, #1a1a3e 25%, #16213e 50%, #0f3460 75%, #0a1628 100%);
+    background-attachment: fixed;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    overflow-x: hidden;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  /* ---- animated ambient orbs ---- */
+  .bg-orbs {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .orb {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(80px);
+    opacity: 0.12;
+    animation: orb-float 18s ease-in-out infinite;
+  }
+
+  .orb:nth-child(1) {
+    width: 300px; height: 300px;
+    background: #f0c040;
+    top: -80px; left: -60px;
+    animation-delay: 0s;
+  }
+
+  .orb:nth-child(2) {
+    width: 250px; height: 250px;
+    background: #8b5cf6;
+    bottom: -60px; right: -50px;
+    animation-delay: -6s;
+  }
+
+  .orb:nth-child(3) {
+    width: 200px; height: 200px;
+    background: #2ecc71;
+    top: 55%; left: 50%;
+    animation-delay: -12s;
+  }
+
+  @keyframes orb-float {
+    0%, 100% { transform: translate(0, 0) scale(1); }
+    25%  { transform: translate(30px, -40px) scale(1.15); }
+    50%  { transform: translate(-20px, 30px) scale(0.9); }
+    75%  { transform: translate(-35px, -15px) scale(1.1); }
+  }
+
+  /* ---- floating fruit particles ---- */
+  .fruits-layer {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    overflow: hidden;
+  }
+
+  .float-fruit {
+    position: absolute;
+    font-size: 28px;
+    opacity: 0.13;
+    animation: fruit-drift linear infinite;
+  }
+
+  @keyframes fruit-drift {
+    0%   { transform: translateY(105vh) rotate(0deg) scale(0.6); opacity: 0; }
+    10%  { opacity: 0.16; }
+    90%  { opacity: 0.16; }
+    100% { transform: translateY(-15vh) rotate(360deg) scale(1.1); opacity: 0; }
+  }
+
+  /* ---- main card ---- */
+  .main-container {
+    position: relative;
+    z-index: 1;
+    width: 92vw;
+    max-width: 420px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    padding: 10px;
+  }
+
+  /* ---- title ---- */
+  .title-area {
+    text-align: center;
+  }
+
+  .title-emoji {
+    font-size: 56px;
+    display: block;
+    animation: title-bounce 2s ease-in-out infinite;
+    filter: drop-shadow(0 8px 20px rgba(240,192,64,0.3));
+  }
+
+  @keyframes title-bounce {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-10px); }
+  }
+
+  .title-text {
+    font-size: 34px;
+    font-weight: 900;
+    background: linear-gradient(135deg, #f0c040 0%, #f7dc6f 40%, #f39c12 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    text-shadow: none;
+    letter-spacing: 3px;
+    margin-top: 6px;
+  }
+
+  .title-sub {
+    color: rgba(255,255,255,0.45);
+    font-size: 13px;
+    letter-spacing: 2px;
+    margin-top: 2px;
+  }
+
+  /* ---- score card ---- */
+  .score-card {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 20px;
+    padding: 18px 20px;
+    display: flex;
+    justify-content: space-around;
+    backdrop-filter: blur(12px);
+  }
+
+  .score-item {
+    text-align: center;
+  }
+
+  .score-item .label {
+    color: rgba(255,255,255,0.45);
+    font-size: 12px;
+    margin-bottom: 6px;
+    letter-spacing: 1px;
+  }
+
+  .score-item .value {
+    font-size: 30px;
+    font-weight: 800;
+    color: #f0c040;
+    text-shadow: 0 0 15px rgba(240,192,64,0.35);
+  }
+
+  .score-item .mode-name {
+    font-size: 10px;
+    color: rgba(255,255,255,0.3);
+    margin-top: 2px;
+  }
+
+  .score-divider {
+    width: 1px;
+    background: rgba(255,255,255,0.08);
+  }
+
+  .score-group {
+    text-align: center;
+  }
+
+  .score-group-label {
+    color: rgba(255,255,255,0.35);
+    font-size: 10px;
+    margin-bottom: 6px;
+    letter-spacing: 1px;
+  }
+
+  .score-group-row {
+    display: flex;
+    gap: 14px;
+  }
+
+  .value.small {
+    font-size: 20px;
+  }
+
+  /* ---- mode cards ---- */
+  .mode-cards {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .mode-card {
+    position: relative;
+    border-radius: 20px;
+    padding: 22px 20px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    backdrop-filter: blur(12px);
+    border: 1.5px solid transparent;
+    overflow: hidden;
+  }
+
+  .mode-card:active {
+    transform: scale(0.97);
+  }
+
+  /* watermelon mode card */
+  .card-watermelon {
+    background: linear-gradient(135deg, rgba(46,204,113,0.12) 0%, rgba(39,174,96,0.06) 100%);
+    border-color: rgba(46,204,113,0.3);
+  }
+
+  .card-watermelon::after {
+    content: '';
+    position: absolute;
+    top: -30px; right: -30px;
+    width: 100px; height: 100px;
+    background: radial-gradient(circle, rgba(46,204,113,0.15) 0%, transparent 70%);
+    border-radius: 50%;
+  }
+
+  /* infinite mode card */
+  .card-infinite {
+    background: linear-gradient(135deg, rgba(155,89,182,0.12) 0%, rgba(142,68,173,0.06) 100%);
+    border-color: rgba(155,89,182,0.3);
+  }
+
+  /* infinite mode card */
+  .card-infinite {
+    background: linear-gradient(135deg, rgba(155,89,182,0.12) 0%, rgba(142,68,173,0.06) 100%);
+    border-color: rgba(155,89,182,0.3);
+    cursor: default;
+  }
+
+  .card-infinite::after {
+    content: '';
+    position: absolute;
+    top: -30px; right: -30px;
+    width: 100px; height: 100px;
+    background: radial-gradient(circle, rgba(155,89,182,0.15) 0%, transparent 70%);
+    border-radius: 50%;
+  }
+
+  .card-infinite:active { transform: none; }
+
+  /* sub-buttons inside infinite card */
+  .sub-btns {
+    display: flex;
+    gap: 10px;
+    margin-top: 14px;
+  }
+
+  .sub-btn {
+    flex: 1;
+    padding: 12px 0;
+    border: none;
+    border-radius: 12px;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s;
+    color: #fff;
+    letter-spacing: 1px;
+  }
+
+  .sub-btn:active { transform: scale(0.95); }
+
+  .sub-easy {
+    background: linear-gradient(135deg, rgba(52,152,219,0.35), rgba(41,128,185,0.2));
+    border: 1px solid rgba(52,152,219,0.4);
+  }
+
+  .sub-hard {
+    background: linear-gradient(135deg, rgba(231,76,60,0.35), rgba(192,57,43,0.2));
+    border: 1px solid rgba(231,76,60,0.4);
+  }
+
+  .card-icon {
+    font-size: 38px;
+    line-height: 1;
+  }
+
+  .card-title {
+    font-size: 20px;
+    font-weight: 700;
+    color: #fff;
+    margin-top: 8px;
+  }
+
+  .card-desc {
+    font-size: 12px;
+    color: rgba(255,255,255,0.5);
+    margin-top: 4px;
+    line-height: 1.5;
+  }
+
+  .card-arrow {
+    position: absolute;
+    right: 20px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 18px;
+    color: rgba(255,255,255,0.3);
+    transition: all 0.3s;
+  }
+
+  .mode-card:hover .card-arrow,
+  .mode-card:active .card-arrow {
+    color: rgba(255,255,255,0.7);
+    transform: translateY(-50%) translateX(4px);
+  }
+
+  /* ---- responsive ---- */
+  @media (max-width: 380px) {
+    .title-emoji { font-size: 44px; }
+    .title-text { font-size: 28px; }
+    .score-item .value { font-size: 24px; }
+    .value.small { font-size: 17px; }
+    .card-title { font-size: 17px; }
+    .card-desc { font-size: 11px; }
+    .mode-card { padding: 16px 16px; }
+    .sub-btn { font-size: 13px; padding: 10px 0; }
+    .score-group-row { gap: 8px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="bg-orbs">
+  <div class="orb"></div>
+  <div class="orb"></div>
+  <div class="orb"></div>
+</div>
+
+<div class="fruits-layer" id="fruitsLayer"></div>
+
+<div class="main-container">
+
+  <!-- Title -->
+  <div class="title-area">
+    <span class="title-emoji">🍉</span>
+    <div class="title-text">合成大西瓜</div>
+    <div class="title-sub">SYNTHESIS WATERMELON</div>
+  </div>
+
+  <!-- High Scores -->
+  <div class="score-card">
+    <div class="score-item">
+      <div class="label">🍉 大西瓜</div>
+      <div class="value" id="best-watermelon">--</div>
+      <div class="mode-name">通关模式</div>
+    </div>
+    <div class="score-divider"></div>
+    <div class="score-group">
+      <div class="score-group-label">♾️ 无限模式</div>
+      <div class="score-group-row">
+        <div class="score-item">
+          <div class="label">🔵 简单</div>
+          <div class="value small" id="best-easy">--</div>
+        </div>
+        <div class="score-item">
+          <div class="label">🔴 困难</div>
+          <div class="value small" id="best-hard">--</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mode Selection -->
+  <div class="mode-cards">
+    <!-- Card 1: Watermelon Mode -->
+    <div class="mode-card card-watermelon" onclick="startGame('watermelon')">
+      <div class="card-icon">🍉</div>
+      <div class="card-title">大西瓜模式</div>
+      <div class="card-desc">合成出大西瓜即通关！出球更友好，适合冲击最终目标</div>
+      <span class="card-arrow">→</span>
+    </div>
+
+    <!-- Card 2: Infinite Mode (with sub-options) -->
+    <div class="mode-card card-infinite">
+      <div class="card-icon">♾️</div>
+      <div class="card-title">无限模式</div>
+      <div class="card-desc">超过危险线游戏结束，挑战极限分数</div>
+      <div class="sub-btns">
+        <button class="sub-btn sub-easy" onclick="event.stopPropagation(); startGame('easy')">
+          🔵 简单
+        </button>
+        <button class="sub-btn sub-hard" onclick="event.stopPropagation(); startGame('hard')">
+          🔴 困难
+        </button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ---- floating fruits ----
+(function spawnFruits() {
+  const layer = document.getElementById('fruitsLayer');
+  const fruits = ['🍒','🍓','🍇','🍊','🥝','🍎','🍐','🍑','🍍','🍈','🍉'];
+
+  for (let i = 0; i < 15; i++) {
+    const el = document.createElement('span');
+    el.className = 'float-fruit';
+    el.textContent = fruits[Math.floor(Math.random() * fruits.length)];
+    el.style.left = Math.random() * 90 + '%';
+    el.style.fontSize = (20 + Math.random() * 36) + 'px';
+    el.style.animationDuration = (14 + Math.random() * 18) + 's';
+    el.style.animationDelay = Math.random() * 15 + 's';
+    layer.appendChild(el);
+  }
+})();
+
+// ---- load best scores ----
+(function loadScores() {
+  function getScore(key) {
+    try {
+      const v = localStorage.getItem(key);
+      return v ? parseInt(v, 10) : 0;
+    } catch(e) { return 0; }
+  }
+
+  const wm = getScore('watermelon_best_wm');
+  const easy = getScore('watermelon_best_easy');
+  const hard = getScore('watermelon_best_hard');
+
+  document.getElementById('best-watermelon').textContent = wm || '--';
+  document.getElementById('best-easy').textContent = easy || '--';
+  document.getElementById('best-hard').textContent = hard || '--';
+})();
+
+// ---- start game ----
+function startGame(mode) {
+  window.location.href = 'game.html?mode=' + mode;
+}
+</script>
+</body>
+</html>
